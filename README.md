@@ -7,14 +7,14 @@ Chat with **Qwen3-0.6B** through the Raspberry Pi 5's **40-pin header**. The def
 The kernel reads the [Unsloth Q4_K_M GGUF](https://huggingface.co/unsloth/Qwen3-0.6B-GGUF) directly. It supports the model's Q4_K and Q6_K tensors without converting the weights.
 
 ```text
-You> 2+2=?
-Qwen> 2 + 2 = 4. (p 4.97t/s, d 3.68t/s t 4.45t/s)
+You> hello
+Qwen> Hello! How can I assist you today? (p 25.06t/s, d 17.30t/s t 21.18t/s)
 
-You> Add 1 to the answer. Answer with the number.
-Qwen> 4 + 1 = 5. (p 5.06t/s, d 3.49t/s t 4.59t/s)
+You> what is artifical intelligence?
+Qwen> Artificial intelligence (AI) refers to the simulation of human intelligence tasks that are typically associated with human intelligence. These tasks include problem-solving, learning, reasoning, and decision-making. AI systems are designed to perform these tasks by using algorithms and data to make decisions and predictions. AI is a key component of modern technology and is used in various fields such as healthcare, finance, and education. (p 24.72t/s, d 16.78t/s t 17.91t/s)
+
 ```
 
-These rates were measured in a four-core QEMU session. Throughput on a physical Pi 5 still needs hardware verification. The memory layout targets a Raspberry Pi 5 with 4 GB of RAM or more.
 
 ## Quick start
 
