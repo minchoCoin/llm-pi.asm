@@ -1,20 +1,18 @@
 # llm-pi.asm
 
-![demo](./assets/demo.gif)
-
-Chat with **Qwen3-0.6B** through the Raspberry Pi 5's **40-pin header**. The default console uses UART0 on physical pins 8 and 10 at 115200 baud. The Pi boots directly into a bare-metal AArch64 kernel and runs inference locally on all four Cortex-A76 cores. Once the card is prepared, the Pi needs no operating system or network connection.
+Raspberry pi 5 (AArch64) implementation of [alesha-pro/llm.asm](https://github.com/alesha-pro/llm.asm): Chat with **Qwen3-0.6B** through the Raspberry Pi 5 without OS. The default console uses UART0 on physical pins 8 and 10 at 115200 baud. The Pi boots directly into a bare-metal AArch64 kernel and runs inference locally on all four Cortex-A76 cores. Once the card is prepared, the Pi needs no operating system or network connection.
 
 The kernel reads the [Unsloth Q4_K_M GGUF](https://huggingface.co/unsloth/Qwen3-0.6B-GGUF) directly. It supports the model's Q4_K and Q6_K tensors without converting the weights.
 
 ```text
-You> hello
-Qwen> Hello! How can I assist you today? (p 25.06t/s, d 17.30t/s t 21.18t/s)
+You> 2+2=?
+Qwen> 2 + 2 = 4. (p 4.97t/s, d 3.68t/s t 4.45t/s)
 
-You> what is artifical intelligence?
-Qwen> Artificial intelligence (AI) refers to the simulation of human intelligence tasks that are typically associated with human intelligence. These tasks include problem-solving, learning, reasoning, and decision-making. AI systems are designed to perform these tasks by using algorithms and data to make decisions and predictions. AI is a key component of modern technology and is used in various fields such as healthcare, finance, and education. (p 24.72t/s, d 16.78t/s t 17.91t/s)
-
+You> Add 1 to the answer. Answer with the number.
+Qwen> 4 + 1 = 5. (p 5.06t/s, d 3.49t/s t 4.59t/s)
 ```
 
+These rates were measured in a four-core QEMU session. Throughput on a physical Pi 5 still needs hardware verification. The memory layout targets a Raspberry Pi 5 with 2 GB of RAM or more.
 
 ## Quick start
 
@@ -132,4 +130,6 @@ The [boot configuration](config.txt) requests an initial load at `0x00200000`. P
 See [third-party notices](THIRD_PARTY.md) for attribution and license terms. Model weights are downloaded separately.
 
 # References
-Alexey Fateev, "llm.asm," GitHub repository. Accessed: Dec. 13, 2026. [Online]. Available: https://github.com/alesha-pro/llm.asm
+[1] Alexey Fateev, "llm.asm," GitHub repository. Accessed: Dec. 13, 2026. [Online]. Available: https://github.com/alesha-pro/llm.asm
+[2] Unsloth, “Qwen3-0.6B-GGUF,” Hugging Face. Accessed: Dec. 13, 2026. [Online]. Available: https://huggingface.co/unsloth/Qwen3-0.6B-GGUF
+[3] A. Yang et al., “Qwen3 technical report,” arXiv preprint arXiv:2505.09388, May 2025.
