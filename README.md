@@ -1,5 +1,7 @@
 # llm-pi.asm
 
+![demo](./assets/demo.gif)
+
 Raspberry pi 5 (AArch64) implementation of [alesha-pro/llm.asm](https://github.com/alesha-pro/llm.asm): Chat with **Qwen3-0.6B** through the Raspberry Pi 5 without OS. The default console uses UART0 on physical pins 8 and 10 at 115200 baud. The Pi boots directly into a bare-metal AArch64 kernel and runs inference locally on all four Cortex-A76 cores. Once the card is prepared, the Pi needs no operating system or network connection.
 
 The kernel reads the [Unsloth Q4_K_M GGUF](https://huggingface.co/unsloth/Qwen3-0.6B-GGUF) directly. It supports the model's Q4_K and Q6_K tensors without converting the weights.
