@@ -29,26 +29,30 @@ def until(proc, marker, timeout=180):
         if not part:
             raise RuntimeError(f"QEMU exited after {data!r}")
         data.extend(part)
-        sys.stdout.buffer.write(part)
-        sys.stdout.buffer.flush()
+    assert b"\x1b" not in data, "Unexpected terminal control sequence"
+    sys.stdout.buffer.write(data)
+    sys.stdout.buffer.flush()
     return bytes(data)
 
 
-def turn(proc, message, expected):
+def send(proc, message):
     proc.stdin.write(message.encode() + b"\r\n")
     proc.stdin.flush()
-    out = until(proc, b"You> ")
-    if message == "/reset":
-        assert expected in out and b"t/s" not in out
-        return
+    return until(proc, b"You> ")
+
+
+def turn(proc, message, expected):
+    out = send(proc, message)
+    out.decode("utf-8")
     _, marker, reply = out.partition(b"Qwen> ")
     text, sep, stats = reply.rpartition(b" (p ")
     if not marker or not sep or expected not in text:
         raise AssertionError(f"Expected {expected!r} in {reply!r}")
-    match = re.fullmatch(rb"(\d+\.\d{2})t/s, d (\d+\.\d{2})t/s t (\d+\.\d{2})t/s\)\s+You> ", stats)
+    match = re.fullmatch(rb"(\d+\.\d{2})t/s, d (\d+\.\d{2})t/s t (\d+\.\d{2})t/s mem (\d+)MB\)\s+You> ", stats)
     assert match, stats
-    p, d, t = map(float, match.groups())
+    p, d, t = map(float, match.groups()[:3])
     assert 0 < min(p, d) <= t <= max(p, d), stats
+    return int(match.group(4))
 
 
 command = sys.argv[1:]
@@ -56,9 +60,14 @@ command = sys.argv[1:]
 with boot(command[:command.index("-device")]) as proc:
     until(proc, b"Model CRC mismatch", 30)
 with boot(command) as proc:
-    if b"4 cores online" not in until(proc, b"You> ", 30):
+    banner = until(proc, b"You> ", 30)
+    if b"4 cores online" not in banner:
         raise AssertionError("Missing SMP banner")
-    turn(proc, "2+2=?", b"4")
-    turn(proc, "그 답에 1을 더해. 숫자만 답해.", b"5")
-    turn(proc, "/reset", b"History cleared")
+    first = turn(proc, "2+2=?", b"4")
+    second = turn(proc, "그 답에 1을 더해. 숫자만 답해.", b"5")
+    assert 396 < first < second < 1400, (first, second)
+    reset = send(proc, "한\x7f/reset")
+    assert "한\b \b\b \b".encode() in reset
+    assert b"History cleared" in reset and b"t/s" not in reset and b"mem " not in reset
+    assert turn(proc, "2+2=?", b"4") == first
 print("PASS")

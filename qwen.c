@@ -165,6 +165,9 @@ typedef struct { __fp16 k[HEAD], v[HEAD]; } Entry;
 typedef Entry History[KV/HEAD][CTX];
 static History *const cache = (History *)KV_BASE;
 _Static_assert(sizeof(History) * LAYERS <= (1UL << 30), "KV cache exceeds mapped RAM");
+size_t kv_bytes_per_token(void) { return sizeof(History) * LAYERS / CTX; }
+size_t model_bytes(void) { return MODEL_SIZE; }
+
 static float key[KV], value[KV], scores[CORES][CTX];
 static float state[DIM], tmp[DIM], query[Q], attention[Q], gate[FF], up[FF];
 static float logits[END+1];

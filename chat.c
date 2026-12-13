@@ -116,11 +116,21 @@ static int encode(unsigned *ids, const uint8_t *text, int len) {
     return count;
 }
 
+// The terminal advances two cells for Hangul syllables and common CJK text.
+static int double_width(const uint8_t *s, int bytes) {
+    if (bytes != 3) return 0;
+    unsigned c = ((s[0] & 15) << 12) | ((s[1] & 63) << 6) | (s[2] & 63);
+    return (c >= 0x1100 && c <= 0x115f) || (c >= 0x3000 && c <= 0x318f) ||
+           (c >= 0x3400 && c <= 0x9fff) || (c >= 0xac00 && c <= 0xd7a3) ||
+           (c >= 0xf900 && c <= 0xfaff) || (c >= 0xff01 && c <= 0xff60);
+}
+
 static int readline(uint8_t *s) {
     static int cr;
     int n = 0, overflow = 0;
     for (;;) {
-        int c = read_byte();
+        int c = poll_byte();
+        if (c < 0) continue;
         if (cr && c == '\n') { cr = 0; continue; }
         cr = c == '\r';
         if (cr || c == '\n') {
@@ -129,7 +139,9 @@ static int readline(uint8_t *s) {
         }
         if (c == 8 || c == 127) {
             if (n) {
+                int end = n;
                 do { n--; } while (n && (s[n]&192)==128);
+                if (double_width(s+n, end-n)) print("\b \b");
                 print("\b \b");
             }
         } else if (c >= 32) {
@@ -139,10 +151,7 @@ static int readline(uint8_t *s) {
     }
 }
 
-// Fixed-point hundredths keep slow replies readable without a printf runtime.
-static void rate(unsigned tokens, uint64_t elapsed, uint64_t hz) {
-    uint64_t hundredths = elapsed ? (tokens * hz * 100 + elapsed/2) / elapsed : 0;
-    uint64_t whole = hundredths / 100;
+static void print_uint(uint64_t whole) {
     char digits[20];
     int n = 0;
     do {
@@ -150,13 +159,23 @@ static void rate(unsigned tokens, uint64_t elapsed, uint64_t hz) {
         whole /= 10;
     } while (whole);
     while (n) write_byte(digits[--n]);
+}
+
+// Fixed-point hundredths keep slow replies readable without a printf runtime.
+static void rate(unsigned tokens, uint64_t elapsed, uint64_t hz) {
+    uint64_t hundredths = elapsed ? (tokens * hz * 100 + elapsed/2) / elapsed : 0;
+    print_uint(hundredths / 100);
     write_byte('.');
     write_byte('0' + hundredths / 10 % 10);
     write_byte('0' + hundredths % 10);
     print("t/s");
 }
 
-static void speed(unsigned prompt, unsigned reply, uint64_t prefill, uint64_t decode_time) {
+static void report(unsigned prompt, unsigned reply, uint64_t prefill,
+                   uint64_t decode_time, unsigned pos) {
+    extern const uint8_t _start[], __kernel_end[];
+    size_t kernel = (uintptr_t)__kernel_end - (uintptr_t)_start;
+    size_t bytes = kernel + model_bytes() + pos * kv_bytes_per_token();
     uint64_t hz = timer_hz();
     print(" (p ");
     rate(prompt, prefill, hz);
@@ -164,7 +183,15 @@ static void speed(unsigned prompt, unsigned reply, uint64_t prefill, uint64_t de
     rate(reply, decode_time, hz);
     print(" t ");
     rate(prompt + reply, prefill + decode_time, hz);
-    print(")\n");
+    print(" mem ");
+    print_uint((bytes + 500000) / 1000000);
+    print("MB)\n");
+}
+
+static int command(const uint8_t *line, int len, const char *name) {
+    for (int i = 0; i < len; i++)
+        if (!name[i] || line[i] != name[i]) return 0;
+    return !name[len];
 }
 
 void chat(void) {
@@ -177,9 +204,7 @@ void chat(void) {
         int len = readline(line);
         if (!len) continue;
         if (len < 0) { print("Input exceeds 4096 bytes.\n"); continue; }
-        int reset = len == 6;
-        for (int i = 0; reset && i < len; i++) reset = line[i] == "/reset"[i];
-        if (reset) {
+        if (command(line, len, "/reset")) {
             pos = 0;
             print("History cleared.\n");
             continue;
@@ -209,8 +234,8 @@ void chat(void) {
         }
         uint64_t end = ticks();
         if (!left) print(" [reply limit]");
-        speed(n, MAX_REPLY - left, ready - start, end - ready);
         forward(END, pos++, 0);
         forward(198, pos++, 0);
+        report(n, MAX_REPLY - left, ready - start, end - ready, pos);
     }
 }

@@ -84,13 +84,12 @@ void uart_init(void) {
 #endif
 }
 
-int read_byte(void) {
-    for (;;) {
-        while (UART(FR) & RX_EMPTY) {}
-        unsigned d = UART(DR);
-        if (!(d & 0xf00)) return d & 255;
-        UART(ECR) = 0;
-    }
+int poll_byte(void) {
+    if (UART(FR) & RX_EMPTY) return -1;
+    unsigned d = UART(DR);
+    if (!(d & 0xf00)) return d & 255;
+    UART(ECR) = 0;
+    return -1;
 }
 
 void write_byte(unsigned char c) {

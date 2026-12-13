@@ -43,7 +43,9 @@ void _start(void) {
         write_byte('Q');
         CHECK(REG32(base + 0x30000) == 'Q');
         REG32(base + 0x30000) = 'A';
-        CHECK(read_byte() == 'A');
+        CHECK(poll_byte() == 'A');
+        UART(FR) = RX_EMPTY;
+        CHECK(poll_byte() == -1);
         REG32(pcie + 0x4080 + 8*i) = 0;
     }
     finish(0);

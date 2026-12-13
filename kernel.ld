@@ -16,6 +16,7 @@ SECTIONS {
     .stacks (NOLOAD) : ALIGN(64) {
         __stacks = .;
         . += 4 * 64K;
+        __kernel_end = .;
     }
     ASSERT(. <= (DEFINED(virt) ? 0x50000000 : 0x10000000), "Kernel overlaps model")
     /DISCARD/ : { *(.comment .note* .eh_frame*) }
